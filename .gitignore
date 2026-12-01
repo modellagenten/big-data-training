@@ -1,0 +1,12 @@
+.venv/
+.state/
+daten/roh/
+spark-warehouse/
+metastore_db/
+# Template des Seminaranbieters, nur als Referenz lokal
+tpl/
+derby.log
+.ipynb_checkpoints/
+__pycache__/
+*.pyc
+.DS_Store

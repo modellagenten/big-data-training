@@ -1,0 +1,61 @@
+# Lakehouse-Dienste fuer die Schulung "Big Data Grundlagen und Vertiefung" (CEGOS)
+#
+# Laeuft im Docker-in-Docker-Sidecar des Coder-Workspace. Zwei Besonderheiten
+# dieses Sidecars bestimmen den Aufbau:
+#   1. Er sieht das Home-Verzeichnis nicht -> keine Bind-Mounts, Konfiguration
+#      ist in die Images eingebaut, Zugangsdaten kommen als Umgebungsvariablen.
+#   2. Er hat keinen persistenten Speicher -> hier laeuft nur, was keinen
+#      Zustand braucht. Der Object Storage (SeaweedFS) laeuft deshalb direkt im
+#      Workspace (init.sh), der Metastore speichert in der Workspace-Postgres.
+#
+# network_mode: host = Netzwerk des Workspace-Pods, alles unter localhost.
+#
+# Ports (im Workspace):
+#   Hive Metastore (Thrift)   localhost:9083
+#   Trino (HTTP, Web-UI)      localhost:8085
+#
+# Start und Stopp: init.sh bzw. scripts/zuruecksetzen.sh
+
+name: bigdata-cegos
+
+services:
+
+  # ─── Katalog ──────────────────────────────────────────────────────────
+  # Trino braucht fuer Delta-Tabellen einen Metastore (laut Trino-Doku nur
+  # thrift oder glue). Er speichert nur Tabellenname -> Speicherort. Daten und
+  # Transaktionslog liegen als Dateien im Object Storage.
+  hive-metastore:
+    build: ./docker/hive-metastore
+    image: bigdata-cegos/hive-metastore:4.1.0
+    container_name: hive-metastore
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      SERVICE_NAME: metastore
+      DB_DRIVER: postgres
+      # Schema nur beim allerersten Start anlegen (setzt init.sh)
+      IS_RESUME: ${HMS_IS_RESUME:-false}
+      # S3-Zugang (core-site.xml im Image liest diese Variablen)
+      S3_ENDPOINT: ${S3_ENDPOINT:?S3_ENDPOINT fehlt}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:?S3_ACCESS_KEY fehlt}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?S3_SECRET_KEY fehlt}
+      SERVICE_OPTS: >-
+        -Xmx512m
+        -Djavax.jdo.option.ConnectionDriverName=org.postgresql.Driver
+        -Djavax.jdo.option.ConnectionURL=jdbc:postgresql://${PGHOST:?PGHOST fehlt}:5432/metastore
+        -Djavax.jdo.option.ConnectionUserName=${PGUSERNAME:?PGUSERNAME fehlt}
+        -Djavax.jdo.option.ConnectionPassword=${PGPASSWORD:?PGPASSWORD fehlt}
+
+  # ─── Distributed SQL ──────────────────────────────────────────────────
+  trino:
+    build: ./docker/trino
+    image: bigdata-cegos/trino:484
+    container_name: trino
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      S3_ENDPOINT: ${S3_ENDPOINT:?S3_ENDPOINT fehlt}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:?S3_ACCESS_KEY fehlt}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?S3_SECRET_KEY fehlt}
+    depends_on:
+      - hive-metastore

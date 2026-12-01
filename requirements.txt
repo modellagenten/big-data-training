@@ -1,0 +1,13 @@
+# Versionen gepinnt. Spark/Delta laut Delta-Kompatibilitaetstabelle
+# (Delta 4.3.x -> Spark 4.0.x/4.1.x, delta-spark 4.3.1 verlangt pyspark<=4.1.1).
+pyspark==4.1.1
+delta-spark==4.3.1
+# pandas 2.x: pyspark 4.1 verlangt pandas>=2.2, pandas 3 ist mit Spark 4.1 nicht abgesichert
+pandas==2.3.3
+pyarrow==21.0.0
+# Delta ohne Spark (delta-rs), fuer den Pandas-Teil in Lab 1
+deltalake==1.6.6
+# Clients
+trino==0.340.0
+kafka-python-ng==2.2.3
+ipykernel==7.4.0
