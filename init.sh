@@ -97,6 +97,15 @@ fi
   --display-name "Python (Big Data CEGOS)" >/dev/null 2>&1 \
   && echo "Jupyter-Kernel 'Python (Big Data CEGOS)' registriert" \
   || warnung "Jupyter-Kernel nicht registriert"
+# Hilfsbibliothek lib/lakehouse.py in jedem Notebook importierbar machen
+# und Spark-Python-Worker auf dasselbe Python festlegen (sonst nimmt Spark das
+# System-Python des Images, Fehler PYTHON_VERSION_MISMATCH). Zeilen mit
+# "import" in einer .pth-Datei fuehrt Python bei jedem Start aus.
+SITE="$("$VENV/bin/python" -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')"
+cat > "$SITE/bigdata-cegos.pth" <<EOF
+$SCRIPT_DIR/lib
+import os, sys; os.environ.setdefault("PYSPARK_PYTHON", sys.executable)
+EOF
 
 # ─── 2. Spark-Konfiguration ─────────────────────────────────────────────
 schritt "2. Spark-Konfiguration"
@@ -104,8 +113,11 @@ SPARK_HOME="$("$VENV/bin/python" -c 'import pyspark, os; print(os.path.dirname(p
 if [ -n "$SPARK_HOME" ]; then
   # hadoop-aws muss exakt zur mit pyspark ausgelieferten Hadoop-Version passen
   HADOOP_VERSION="$(ls "$SPARK_HOME"/jars/hadoop-client-api-*.jar | sed -E 's/.*hadoop-client-api-(.*)\.jar/\1/')"
+  SPARK_VERSION="$("$VENV/bin/python" -c 'import pyspark; print(pyspark.__version__)')"
   mkdir -p "$SPARK_HOME/conf"
   sed -e "s|__DELTA_VERSION__|${DELTA_VERSION}|" \
+      -e "s|__SPARK_VERSION__|${SPARK_VERSION}|" \
+      -e "s|__PYTHON__|${VENV}/bin/python|" \
       -e "s|__HADOOP_VERSION__|${HADOOP_VERSION}|" \
       -e "s|__S3_ENDPOINT__|${S3_ENDPOINT}|" \
       -e "s|__S3_ACCESS_KEY__|${S3_ACCESS_KEY}|" \
@@ -130,19 +142,27 @@ cat > "$STATE/seaweedfs/s3.json" <<EOF
   "credentials": [{"accessKey": "${S3_ACCESS_KEY}", "secretKey": "${S3_SECRET_KEY}"}],
   "actions": ["Admin", "Read", "List", "Tagging", "Write"]}]}
 EOF
+# Ports: 8333 S3, 8888 Filer-UI (Datei-Browser), 9333 Master, 8089 Volume
+# (8080 ist durch Airflow belegt).
+# Volumes: 1 GB statt 30 GB Standard und feste Obergrenze. Mit den Standards
+# leitet SeaweedFS die Zahl der Volumes aus freiem Platz / 30 GB ab, das sind
+# auf einer kleinen Home-Disk nur wenige. Sind sie belegt, haengen alle
+# Schreibzugriffe ("No writable volumes"). Volumes belegen nur so viel Platz
+# wie ihre Daten.
+WEED_ARGS="-dir=$STATE/seaweedfs/data -ip=127.0.0.1 -ip.bind=0.0.0.0 \
+-master.port=9333 -master.volumeSizeLimitMB=1024 \
+-volume.port=8089 -volume.max=200 \
+-filer -filer.port=8888 \
+-s3 -s3.port=8333 -s3.config=$STATE/seaweedfs/s3.json"
 starte_seaweedfs() {
-  # Ports: 8333 S3, 8888 Filer-UI (Datei-Browser), 9333 Master, 8089 Volume
-  # (8080 ist durch Airflow belegt)
-  nohup weed server -dir="$STATE/seaweedfs/data" -ip=127.0.0.1 -ip.bind=0.0.0.0 \
-    -master.port=9333 -volume.port=8089 -volume.max=0 \
-    -filer -filer.port=8888 \
-    -s3 -s3.port=8333 -s3.config="$STATE/seaweedfs/s3.json" \
-    > /tmp/seaweedfs.log 2>&1 &
+  # shellcheck disable=SC2086
+  nohup weed server $WEED_ARGS > /tmp/seaweedfs.log 2>&1 &
+  echo "$WEED_ARGS" > "$STATE/seaweedfs/args"
 }
 s3_ok() { "$VENV/bin/python" "$SCRIPT_DIR/scripts/s3.py" bucket "$BUCKET"; }
 # Nicht auf pgrep verlassen: ein halb beendeter oder Zombie-Prozess wuerde als
-# "laeuft" zaehlen. Massgeblich ist, ob S3 antwortet.
-if s3_ok >/dev/null 2>&1; then
+# "laeuft" zaehlen. Massgeblich ist, ob S3 antwortet und die Parameter passen.
+if s3_ok >/dev/null 2>&1 && [ "$(cat "$STATE/seaweedfs/args" 2>/dev/null)" = "$WEED_ARGS" ]; then
   echo "Object Storage laeuft bereits"
 else
   pkill -9 -x weed 2>/dev/null; sleep 1
@@ -158,12 +178,12 @@ if [ ! -f "$ROH/_meta.json" ]; then
 else
   echo "Rohdaten vorhanden: $(tr -d '\n ' < "$ROH/_meta.json")"
 fi
-if [ ! -f "$STATE/roh.hochgeladen" ]; then
-  "$VENV/bin/python" "$SCRIPT_DIR/scripts/s3.py" upload "$ROH" "${BUCKET}/roh" \
-    && touch "$STATE/roh.hochgeladen" || warnung "Upload der Rohdaten fehlgeschlagen"
-else
-  echo "Rohdaten liegen unter s3://${BUCKET}/roh"
+if [ ! -f "$ROH/korrekturen.csv" ]; then
+  "$VENV/bin/python" "$SCRIPT_DIR/datengenerator/korrekturen.py" --roh "$ROH" || warnung "Korrekturdatei fehlgeschlagen"
 fi
+# laedt nur fehlende oder geaenderte Dateien hoch
+"$VENV/bin/python" "$SCRIPT_DIR/scripts/s3.py" upload "$ROH" "${BUCKET}/roh" \
+  || warnung "Upload der Rohdaten fehlgeschlagen"
 
 # ─── 5. Hive Metastore und Trino (Docker) ───────────────────────────────
 schritt "5. Hive Metastore und Trino (Docker-Sidecar)"

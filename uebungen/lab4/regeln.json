@@ -1,0 +1,43 @@
+{
+  "catalogs": [
+    {"allow": "all"}
+  ],
+  "schemas": [
+    {"user": "anna|ben", "owner": false},
+    {"owner": true}
+  ],
+  "tables": [
+    {
+      "user": "anna",
+      "catalog": "delta",
+      "schema": "silver",
+      "table": "transaktionen_bereinigt",
+      "privileges": ["SELECT"],
+      "filter": "TODO: SQL-Bedingung für Region Nord",
+      "columns": [
+        {"name": "iban", "mask": "TODO: SQL-Ausdruck"},
+        {"name": "name", "mask": "TODO: SQL-Ausdruck"}
+      ]
+    },
+    {
+      "user": "TODO: Regel für ben"
+    },
+    {
+      "user": "anna|ben",
+      "catalog": "delta",
+      "schema": "gold",
+      "privileges": ["SELECT"]
+    },
+    {
+      "user": "anna|ben",
+      "privileges": []
+    },
+    {
+      "privileges": ["SELECT", "INSERT", "DELETE", "UPDATE", "OWNERSHIP", "GRANT_SELECT"]
+    }
+  ],
+  "procedures": [
+    {"user": "anna|ben", "privileges": []},
+    {"privileges": ["EXECUTE"]}
+  ]
+}

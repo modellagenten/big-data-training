@@ -21,6 +21,13 @@ check "Java"                          java -version
 check "Python-Umgebung (.venv)"       "$PY" -c "import pyspark, delta, pandas, deltalake, trino, kafka"
 check "Object Storage (S3, :8333)"    "$PY" "$DIR/scripts/s3.py" ls lakehouse/roh
 check "Rohdaten im Bucket"            bash -c "'$PY' '$DIR/scripts/s3.py' ls lakehouse/roh | grep -q transaktionen.csv"
+# Schreiben getrennt pruefen: Hat SeaweedFS keine freien Volumes mehr, geht
+# Lesen weiter, Schreiben haengt aber (siehe /tmp/seaweedfs.log)
+check "Object Storage beschreibbar"   timeout 20 "$PY" -c "
+from lakehouse import s3_dateisystem
+fs = s3_dateisystem()
+with fs.open_output_stream('lakehouse/_pruefen/probe.txt') as f: f.write(b'ok')
+fs.delete_file('lakehouse/_pruefen/probe.txt')"
 check "Datei-Browser (:8888)"         curl -sf -o /dev/null http://localhost:8888/
 check "Hive Metastore (:9083)"        port 9083
 check "Trino (:8085)"                 bash -c 'curl -sf http://localhost:8085/v1/info | grep -q "\"starting\":false"'
