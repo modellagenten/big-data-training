@@ -2,7 +2,7 @@
 
 Lakehouse-Umgebung für die Schulung "Big Data Grundlagen und Vertiefung". Sie läuft im Coder-Workspace des Seminaranbieters und ergänzt das Basis-Template um Delta Lake, Trino und einen Katalog.
 
-Die Übungen, Demos und Lösungen stehen in [uebungen/](uebungen/README.md).
+Die Übungen und Demos stehen in [uebungen/](uebungen/README.md). Die Musterlösungen liegen nicht hier, die Teilnehmenden bekommen sie nach der Übung als Notebook.
 
 ## Einbinden in den Workspace
 
@@ -75,7 +75,6 @@ Trino nutzt eine dateibasierte Zugriffssteuerung. Im Ausgangszustand darf jeder 
 | `init.sh` | Baut alles auf, idempotent. Protokoll: `~/.bigdata-init.log` |
 | `scripts/pruefen.sh [--spark]` | Ampel über alle Bausteine |
 | `scripts/zuruecksetzen.py [schema ...]` | Lab-Tabellen und Views abmelden, Dateien und Checkpoints löschen, Rohdaten bleiben |
-| `scripts/aufholen.py <lab>` | Stand vor Lab n aus den Musterlösungen herstellen |
 | `scripts/trino-regeln.sh <datei>` | Regeldatei für die Trino-Zugriffssteuerung einspielen (`--standard`: alles erlauben) |
 | `scripts/s3.py ls lakehouse/roh` | Bucket-Inhalt ansehen (ohne mc/aws-CLI) |
 | `datengenerator/generate.py` | Synthetische Zahlungsverkehrsdaten, deterministisch (`--seed`) |
