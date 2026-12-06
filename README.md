@@ -29,7 +29,22 @@ Startzeit im lokalen Test: ca. 2,5 Minuten beim ersten Start (Pakete, Jars, Imag
 | Pandas, delta-rs | 2.3.3 / 1.6.6 | Python-venv | – | – |
 | Kafka mit UI | aus `getted-started` | Docker-Sidecar | 9092, 8088 | keiner (Topics gehen beim Neustart verloren) |
 
-Die Ports sind im Coder-Dashboard über "Ports" erreichbar.
+## Oberflächen im Browser öffnen
+
+Im Workspace hilft `localhost` im Browser nicht. Die Oberflächen sind über den Coder-Proxy erreichbar, entweder im Coder-Dashboard über "Ports" oder direkt nach diesem Muster:
+
+```
+https://<port>--main--<workspace>--<benutzer>.coder.prod-cegos.tiq-solutions.de<pfad>
+```
+
+| Oberfläche | Port | Pfad |
+|---|---|---|
+| Trino-Web-UI | 8085 | `/ui/` (Login nur mit Benutzername) |
+| Datei-Browser (Object Storage) | **8888** | `/buckets/lakehouse/` |
+| Kafka UI | **8088** | `/` |
+| Spark-UI | 4040 | `/` (nur solange eine Spark-Session läuft) |
+
+Achtung, 8888 und 8088 sind leicht zu verwechseln. Wer den Pfad `/buckets/...` auf Port 8088 öffnet, bekommt von Kafka UI einen JSON-Fehler `404 NOT_FOUND`.
 
 Daten liegen im Bucket `lakehouse`:
 
@@ -66,16 +81,6 @@ Trino nutzt eine dateibasierte Zugriffssteuerung. Im Ausgangszustand darf jeder 
 | `datengenerator/generate.py` | Synthetische Zahlungsverkehrsdaten, deterministisch (`--seed`) |
 | `datengenerator/korrekturen.py` | Nachlieferung für das MERGE in Lab 1 |
 
-## Entscheidungen und Hintergründe
-
-- **Eigener Object Storage statt MinIO aus dem Template.** Die MinIO-Community-Downloads, die das Template nutzt, liefern HTTP 410 (Stand 05.11.2026). Auch das Docker-Hub-Repository `minio/minio` ist leer.
-- **Hive Metastore trotz "Hive raus" im Schulungsinhalt.** Der Trino-Delta-Connector unterstützt laut Doku nur `thrift` oder `glue` als Metastore. Er ist reine Infrastruktur und kein Schulungsthema.
-- **Keine Bind-Mounts, kein Zustand im Sidecar.** Der Docker-Daemon läuft im Sidecar ohne Zugriff auf das Home-Volume und ohne persistenten Speicher. Konfiguration ist deshalb in die Images eingebaut (`docker/`), Zugangsdaten kommen als Umgebungsvariablen.
-- **Trino verarbeitet Forwarded-Header.** Die Ports sind im Workspace nur über den Coder-Proxy erreichbar (`https://8085--main--<workspace>--<user>.<domain>`). Der Proxy setzt `X-Forwarded-*`-Header, und Trino lehnt solche Anfragen ohne `http-server.process-forwarded=true` mit HTTP 406 ab. Im lokalen Nachbau fällt das nicht auf, weil dort kein Proxy davor sitzt.
-- **Python 3.12 über uv.** Das Template-Image (`enterprise-base:ubuntu`, immer `latest`) bringt derzeit Python 3.14 mit, dafür fehlen pyarrow-Wheels.
-- **Versionen gepinnt.** Delta 4.3.x passt laut Delta-Kompatibilitätstabelle zu Spark 4.0/4.1, `delta-spark 4.3.1` verlangt `pyspark<=4.1.1`.
-- **`PYSPARK_PYTHON` im venv gesetzt.** Ohne diese Variable startet Spark seine Python-Worker mit dem System-Python 3.14 und bricht mit `PYTHON_VERSION_MISMATCH` ab, sobald Python-Code in den Tasks läuft (lokale DataFrames, UDFs). `init.sh` setzt sie über eine `.pth`-Datei im venv.
-- **SeaweedFS mit 1-GB-Volumes und fester Obergrenze.** Mit den Standardwerten (30 GB je Volume, Anzahl aus freiem Platz) hat SeaweedFS auf einer kleinen Home-Disk nur wenige Volumes. Sind sie belegt, hängen alle Schreibzugriffe ohne Fehlermeldung beim Client ("No writable volumes" in `/tmp/seaweedfs.log`). Ändern sich die Startparameter, startet `init.sh` SeaweedFS neu.
 
 ## Lokal testen
 
