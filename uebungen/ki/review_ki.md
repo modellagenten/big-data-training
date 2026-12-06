@@ -22,7 +22,7 @@ Für die Regelprüfung ist es effizienter, die Daten mit `df.toPandas()` zu lade
 Die Quarantäne-Tabelle erhöht die Komplexität. Ungültige Zeilen könnten direkt mit `filter()` verworfen werden. Ein Log-Eintrag mit der Anzahl verworfener Zeilen reicht für die Nachvollziehbarkeit.
 
 **4. Zeitstempel mit explizitem Format parsen**
-`try_to_timestamp` ohne Format verlässt sich auf die Standard-Erkennung. Gib das Format explizit an, z. B. `F.try_to_timestamp("zeitpunkt", F.lit("yyyy-MM-dd HH:mm:ss"))`, dann ist das Verhalten eindeutig und dokumentiert.
+`try_to_timestamp` ohne Format verlässt sich auf die Standard-Erkennung. Gib das Format explizit an, z.B. `F.try_to_timestamp("zeitpunkt", F.lit("yyyy-MM-dd HH:mm:ss"))`, dann ist das Verhalten eindeutig und dokumentiert.
 
 **5. Spaltennamen als Konstanten**
 Die Gründe (`"betrag_fehlt"` usw.) kommen als String-Literale vor. Definiere sie als Konstanten am Modulanfang, damit Tests und Code dieselben Werte verwenden und Tippfehler auffallen.
