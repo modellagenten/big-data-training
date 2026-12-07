@@ -201,3 +201,33 @@ def commit(pfad: str, version: int) -> list[dict]:
     datei = f"{_ohne_schema(pfad)}/_delta_log/{version:020d}.json"
     with s3fs.open_input_stream(datei) as f:
         return [json.loads(z) for z in f.read().decode().splitlines() if z.strip()]
+
+
+# ─── Lücken ___ in den Übungen ──────────────────────────────────────────
+# IPython speichert die drittletzte Ausgabe in der Variablen ___. Eine
+# ungefüllte Lücke liefe sonst mit einem alten Wert weiter oder bräche mit
+# einem irreführenden Fehler ab (z. B. "'str' object is not callable").
+# Der Hook entfernt ___ vor jeder Zelle, damit eine offene Lücke mit
+# "NameError: name '___' is not defined" abbricht.
+
+def _luecke_entfernen(*_args) -> None:
+    from IPython import get_ipython
+    ip = get_ipython()
+    if ip is not None:
+        ip.user_ns.pop("___", None)
+
+
+def _lueckenschutz_aktivieren() -> None:
+    try:
+        from IPython import get_ipython
+    except ImportError:
+        return
+    ip = get_ipython()
+    if ip is None or getattr(ip, "_lakehouse_lueckenschutz", False):
+        return
+    ip.events.register("pre_run_cell", _luecke_entfernen)
+    ip._lakehouse_lueckenschutz = True
+    _luecke_entfernen()
+
+
+_lueckenschutz_aktivieren()

@@ -1,0 +1,8 @@
+# Parameter fuer die Teilnehmer-Workspaces (Template "base").
+# Wird von scripts/teilnehmer-anlegen.sh an "coder create" uebergeben.
+cpu: "6"
+memory: "8"            # Optionen im Template: 6, 8, 12 (GB)
+home_disk_size: "20"   # GB, nachtraeglich nicht aenderbar
+git_repos:
+  - https://gitlab.tiq-solutions.de/cegos-integrata/getted-started.git
+  - https://github.com/modellagenten/big-data-training

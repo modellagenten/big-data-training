@@ -10,3 +10,5 @@ derby.log
 __pycache__/
 *.pyc
 .DS_Store
+# Teilnehmerlisten (personenbezogen)
+teilnehmer*

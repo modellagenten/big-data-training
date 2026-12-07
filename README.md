@@ -79,6 +79,7 @@ Trino nutzt eine dateibasierte Zugriffssteuerung. Im Ausgangszustand darf jeder 
 | `scripts/s3.py ls lakehouse/roh` | Bucket-Inhalt ansehen (ohne mc/aws-CLI) |
 | `datengenerator/generate.py` | Synthetische Zahlungsverkehrsdaten, deterministisch (`--seed`) |
 | `datengenerator/korrekturen.py` | Nachlieferung für das MERGE in Lab 1 |
+| `scripts/teilnehmer-anlegen.sh <liste.csv>` | Coder-Benutzer (gleiches Passwort) und Workspaces anlegen, läuft lokal mit `coder login` als Owner. Parameter in `scripts/coder-parameter.yaml`, Format der Liste in `scripts/teilnehmer.beispiel.csv`. Workspaces heißen `bigdata-<benutzer>`. `--loeschen` entfernt sie |
 
 
 ## Lokal testen

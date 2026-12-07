@@ -20,6 +20,7 @@ Jede Übung setzt auf dem Ergebnis der vorherigen auf. Wer hängen bleibt, führ
 | Tag | Block | Übung | Dauer |
 |---|---|---|---|
 | 1 (Grundlagen) | G2, G4, G5 | [Demos D1 bis D3](demos/README.md) | je 10 bis 15 Min. |
+| 2 | V0 Einstieg | [Einführung Jupyter Notebook](notebooks/einfuehrung_jupyter.ipynb), für alle ohne Jupyter-Erfahrung | 20 Min. |
 | 2 | V0 Einstieg | [Lab 0: Technik-Check](notebooks/lab0_technik_check.ipynb) | 15 Min. |
 | 2 | V2 Storage und Formate | [Lab 1: Dateiformate und Delta Lake](notebooks/lab1_dateiformate_delta.ipynb) | 75 Min. |
 | 2 | V3 Stream-Processing | [Lab 2: Kafka ins Lakehouse](notebooks/lab2_kafka_lakehouse.ipynb) | 75 Min. |
@@ -47,7 +48,8 @@ Die Teilnehmenden arbeiten direkt in den Notebooks unter `notebooks/`. Lab 2 sta
 ```
 uebungen/
   demos/            Drehbuch und Code für die Demos am Grundlagentag
-  notebooks/        Die Übungen: lab0_technik_check.ipynb ... lab4_trino_security.ipynb
+  notebooks/        Die Übungen: lab0_technik_check.ipynb ... lab4_trino_security.ipynb,
+                    dazu einfuehrung_jupyter.ipynb (Bedienung von Jupyter, Screenshots in images/jupyter/)
   lab3/             bereinigung.py mit Spezifikation und drei Lücken, Ordner für eigene Tests
   lab4/             Vorlage für die Trino-Regeldatei
   ki/               Vorbereitete KI-Antworten für Lab 3 (Tests und Review, mit Fehlern)
